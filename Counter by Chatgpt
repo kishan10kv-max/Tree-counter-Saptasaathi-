@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Saptasaathi – Tree Counter (with button)</title>
+<style>
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f3fbff;
+    padding: 40px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .card {
+    width: 100%;              /* 🔹 flexible width */
+    max-width: 460px;         /* 🔹 won’t stretch beyond desktop size */
+    background: linear-gradient(180deg,#39bdf3,#33d6d9);
+    color: #fff;
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    text-align: center;
+    box-sizing: border-box;   /* 🔹 ensures padding doesn’t overflow */
+  }
+
+  .title { font-weight: 700; letter-spacing: .6px }
+  .count { font-size: 46px; margin: 18px 0; font-weight: 700 }
+
+  .cta {
+    display: inline-block;
+    background: #fff;
+    color: #0b6ea1;
+    padding: 10px 22px;
+    border-radius: 26px;
+    text-decoration: none;
+    font-weight: 700;
+    margin-bottom: 18px;
+    transition: all .25s;
+  }
+  .cta:hover { background:#0b6ea1; color:#fff }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 18px;
+  }
+
+  .cell {
+    background: rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .num { font-weight: 700; font-size: 18px; margin-bottom: 6px }
+  .note { font-size: 11px; opacity: 0.9; margin-top: 14px }
+
+  /* 🔹 Mobile responsiveness */
+  @media (max-width: 480px) {
+    body { padding: 15px; }
+    .card { padding: 20px; }
+    .count { font-size: 34px; }   /* shrink main number */
+    .grid { grid-template-columns: 1fr; } /* stack items vertically */
+    .cta {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="title">🌍 ENVIRONMENTAL IMPACT</div>
+    <h2>Saptasaathi’s Cauvery Calling Campaign Progress</h2>
+
+    <div id="treeCount" class="count">0</div>
+    <div>Trees Donated to Our Farmers</div>
+
+    <a class="cta" href="https://consciousplanet.org/en/cauvery-calling/campaigns/cauvery-calling-action-now-saptasaathi-forum-lets-create-well-being-for" target="_blank">🌱 Donate a Tree Now</a>
+
+    <div class="grid">
+      <div class="cell">
+        <div id="waterSaved" class="num">0</div>
+        <div>Water Conserved<br><small>(liters annually)</small></div>
+      </div>
+      <div class="cell">
+        <div id="co2Absorbed" class="num">0</div>
+        <div>CO₂ Absorbed<br><small>(kg annually)</small></div>
+      </div>
+      <div class="cell">
+        <div id="peopleImpacted" class="num">0</div>
+        <div>People Impacted</div>
+      </div>
+      <div class="cell">
+        <div id="farmersSupported" class="num">0</div>
+        <div>Farmers Supported</div>
+      </div>
+    </div>
+
+    <div class="note">
+      Impact calculations: 1 tree = 3,300 L water, 30 kg CO₂, impacts ~0.035 people. Farmers calc uses ceil(Trees ÷ (2.67 acres × 380 trees/acre)).
+    </div>
+  </div>
+
+<script>
+/* CONFIG */
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxc6HKCmVcwNwyzlH0-_h8cfEAz0QbcAhPjlR1VfVSrDOL19Ma2w-kbBpu1vDAlM6oY1Q/exec";
+const WATER_PER_TREE = 3300;
+const CO2_PER_TREE = 30;
+const PEOPLE_PER_TREE = 0.035;
+const ACRES_PER_FARMER = 2.67;
+const TREES_PER_ACRE = 380;
+
+function animateNumber(el, target, duration = 1300) {
+  target = Math.max(0, Math.round(target));
+  if (!el) return;
+  if (target === 0) { el.textContent = "0"; return; }
+  const steps = 60;
+  const stepVal = Math.ceil(target / steps);
+  let current = 0;
+  const timer = setInterval(() => {
+    current += stepVal;
+    if (current >= target) {
+      current = target;
+      clearInterval(timer);
+    }
+    el.textContent = current.toLocaleString();
+  }, Math.max(10, Math.floor(duration / steps)));
+}
+
+async function updateCounter() {
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {cache: "no-store"});
+    const txt = await res.text();
+    const trees = parseInt(txt.toString().replace(/\D/g,''), 10);
+    if (isNaN(trees)) return;
+
+    const water = trees * WATER_PER_TREE;
+    const co2 = trees * CO2_PER_TREE;
+    const people = Math.ceil(trees * PEOPLE_PER_TREE);
+    const farmers = Math.ceil(trees / (ACRES_PER_FARMER * TREES_PER_ACRE));
+
+    animateNumber(document.getElementById("treeCount"), trees);
+    animateNumber(document.getElementById("waterSaved"), water);
+    animateNumber(document.getElementById("co2Absorbed"), co2);
+    animateNumber(document.getElementById("peopleImpacted"), people);
+    animateNumber(document.getElementById("farmersSupported"), Math.max(1, farmers));
+  } catch (err) {
+    console.error("Error updating counter:", err);
+  }
+}
+
+updateCounter();
+setInterval(updateCounter, 60000);
+</script>
+</body>
+</html>
